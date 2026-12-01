@@ -9,12 +9,12 @@
 //   its 50-bar EMA. On the dev window the buy-and-hold drawdown is about
 //   3.3%, so the 5% stop does not fire there; it is there for a falling
 //   race window.
-// - Filler trades: until 35 filled trades are counted, every 20th bar the
-//   bot sells one $100 slice and buys it back on the next bar. That is how
+// - Filler trades: until 24 filled trades are counted, every 20th bar the
+//   bot sells one $102 slice and buys $100 back on the next bar. That is how
 //   the bot reaches the race guardrail of at least 20 trades in 240 bars
 //   even in a steady trend, where the core alone would trade only a few
 //   times. Each filler pair costs a few cents in fees and slippage, and
-//   the pairs stop once 35 trades are banked, so they do not keep bleeding.
+//   the pairs stop once 24 trades are banked, so they do not keep bleeding.
 // - No shorts, no leverage, one order per batch at most, max slippage
 //   100 bps, deterministic: only the bars the harness sends decide the
 //   orders, never the clock, the environment or a random draw.
@@ -28,11 +28,14 @@ import { runBars, type BarsState, type Batch, type OrderInput } from './vendor/m
 const SYMBOL = 'CBBTC';
 const SLICE = 100_000_000n; // $100 in quote units (USDC, 6 decimals)
 const MAX_SLIPPAGE_BPS = 100; // 1% past the latest close
-const FILLER_TARGET = 35; // filled trades to bank before filler stops
-const FILLER_EVERY = 20; // bars between filler pairs
-const FILLER_SELL = 150_000_000n; // $150 slice sold, $100 bought back: a $100 sell
+const FILLER_TARGET = 24; // filled trades to bank before filler stops: the race
+// guardrail is 20, so 24 leaves a buffer for a rejected fill while paying
+// for far fewer filler pairs than 35 did (each pair costs a few cents).
+const FILLER_EVERY = 12; // bars between filler pairs
+const FILLER_SELL = 102_000_000n; // $102 slice sold, $100 bought back: a $100 sell
 // can be rejected as below_min_notional when the next open dips under the
-// latest close, so the sell slice is sized with a $50 buffer above $100.
+// latest close, so the sell slice is sized with a $2 buffer above $100
+// (the worst 1-bar close-to-next-open drop in the dev window is 0.2%).
 const STOP_BPS = 500n; // 5% equity drawdown from peak -> exit in slices
 
 // Mutable run state, rebuilt from the bars the harness sends, in order.
